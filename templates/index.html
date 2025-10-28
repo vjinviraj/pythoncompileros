@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monochromatic Python Compiler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'EB Garamond', serif;
+        }
+        
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+            letter-spacing: 0.3px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+            border-bottom: 1px solid #333;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        
+        .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.85;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+        
+        .compiler-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        
+        @media (min-width: 768px) {
+            .compiler-container {
+                flex-direction: row;
+            }
+        }
+        
+        .editor-section, .output-section {
+            flex: 1;
+            background: #000000;
+            border: 1px solid #ffffff;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background: #000000;
+            color: #ffffff;
+            padding: 18px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ffffff;
+        }
+        
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        
+        .editor-container {
+            height: 450px;
+        }
+        
+        .CodeMirror {
+            height: 100%;
+            font-size: 16px;
+            font-family: 'EB Garamond', serif;
+            background: #000000 !important;
+            color: #ffffff !important;
+        }
+        
+        .CodeMirror-gutters {
+            background: #111111 !important;
+            border-right: 1px solid #333 !important;
+        }
+        
+        .CodeMirror-linenumber {
+            color: #888 !important;
+        }
+        
+        .output-container {
+            padding: 25px;
+            height: 450px;
+            overflow-y: auto;
+            background: #000000;
+            color: #ffffff;
+            font-family: 'EB Garamond', serif;
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-size: 1.1rem;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 25px;
+            background: #000000;
+            border-top: 1px solid #ffffff;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: 1px solid #ffffff;
+            border-radius: 2px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            background: #000000;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+        
+        .examples {
+            margin-top: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        
+        .example-btn {
+            background: #000000;
+            color: #ffffff;
+            border: 1px solid #ffffff;
+            padding: 10px 20px;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-family: 'EB Garamond', serif;
+        }
+        
+        .example-btn:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1rem;
+            color: #ffffff;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+        }
+        
+        .error {
+            color: #ffffff;
+            border-left: 3px solid #ffffff;
+            padding-left: 15px;
+            font-style: italic;
+        }
+        
+        .success {
+            color: #ffffff;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px 0;
+            border-top: 1px solid #333;
+            color: #ffffff;
+            opacity: 0.7;
+            font-size: 1rem;
+        }
+        
+        .output-placeholder {
+            opacity: 0.7;
+            font-style: italic;
+        }
+        
+        /* Custom scrollbar for output */
+        .output-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .output-container::-webkit-scrollbar-track {
+            background: #111;
+        }
+        
+        .output-container::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 2px;
+        }
+        
+        .output-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* CodeMirror customizations */
+        .cm-s-monokai .CodeMirror-gutters {
+            background: #111111;
+            border-right: 1px solid #333;
+        }
+        
+        .cm-s-monokai.CodeMirror {
+            background: #000000;
+            color: #ffffff;
+            border: none;
+        }
+        
+        .cm-s-monokai .CodeMirror-line {
+            color: #ffffff;
+        }
+        
+        .cm-s-monokai .CodeMirror-cursor {
+            border-left: 1px solid #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Python Compiler</h1>
+            <p class="subtitle">Execute Python code directly in your browser</p>
+            <div class="examples">
+                <button class="example-btn" data-example="hello">Hello World</button>
+                <button class="example-btn" data-example="fibonacci">Fibonacci Sequence</button>
+                <button class="example-btn" data-example="calculator">Simple Calculator</button>
+                <button class="example-btn" data-example="prime">Prime Number Check</button>
+            </div>
+        </header>
+        
+        <div class="compiler-container">
+            <div class="editor-section">
+                <div class="section-header">
+                    <div class="section-title">Code Editor</div>
+                    <div class="status">
+                        <div class="status-indicator"></div>
+                        <span>Ready</span>
+                    </div>
+                </div>
+                <div class="editor-container">
+                    <textarea id="code-editor"># Welcome to the Python Compiler
+# Write your Python code here and execute it
+
+print("Hello, World!")
+
+# Calculate the sum of two numbers
+a = 5
+b = 7
+sum_result = a + b
+print(f"The sum of {a} and {b} is {sum_result}")
+
+# Simple loop example
+for i in range(1, 6):
+    print(f"Number: {i}")</textarea>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-run" id="run-btn">
+                        <span>▶</span> Execute Code
+                    </button>
+                    <button class="btn btn-clear" id="clear-btn">
+                        <span>↻</span> Clear Output
+                    </button>
+                </div>
+            </div>
+            
+            <div class="output-section">
+                <div class="section-header">
+                    <div class="section-title">Execution Output</div>
+                </div>
+                <div class="output-container" id="output">
+                    <div class="output-placeholder">Output will appear here after executing your code...</div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Monochromatic Python Compiler | Powered by Pyodide</p>
+        </footer>
+    </div>
+
+    <!-- Load CodeMirror -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    
+    <!-- Load Pyodide (Python in the browser) -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js"></script>
+    
+    <script>
+        // Initialize CodeMirror editor
+        const editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+            mode: 'python',
+            theme: 'monokai',
+            lineNumbers: true,
+            indentUnit: 4,
+            indentWithTabs: false,
+            lineWrapping: true,
+            autoCloseBrackets: true,
+            matchBrackets: true
+        });
+        
+        // Initialize Pyodide
+        let pyodide;
+        async function initializePyodide() {
+            try {
+                document.getElementById('output').innerHTML = '<div class="status">Initializing Python environment...</div>';
+                pyodide = await loadPyodide();
+                document.getElementById('output').innerHTML = '<div class="success">Python environment ready</div>';
+            } catch (error) {
+                document.getElementById('output').innerHTML = `<div class="error">Failed to initialize Python: ${error.message}</div>`;
+            }
+        }
+        
+        // Run Python code
+        async function runPythonCode() {
+            const code = editor.getValue();
+            const outputElement = document.getElementById('output');
+            
+            if (!pyodide) {
+                outputElement.innerHTML = '<div class="error">Python environment is initializing. Please wait...</div>';
+                return;
+            }
+            
+            if (!code.trim()) {
+                outputElement.innerHTML = '<div class="error">Please enter some Python code to execute</div>';
+                return;
+            }
+            
+            outputElement.innerHTML = '<div class="status">Executing code...</div>';
+            
+            try {
+                // Capture stdout
+                pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+`);
+                
+                // Run the user's code
+                await pyodide.runPythonAsync(code);
+                
+                // Get the output
+                const output = pyodide.runPython("sys.stdout.getvalue()");
+                outputElement.innerHTML = `<div class="success">${output}</div>`;
+            } catch (error) {
+                outputElement.innerHTML = `<div class="error">${error.message}</div>`;
+            }
+        }
+        
+        // Clear output
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '<div class="output-placeholder">Output cleared</div>';
+        }
+        
+        // Example code snippets
+        const examples = {
+            hello: `print("Hello, World!")`,
+            
+            fibonacci: `# Fibonacci sequence
+def fibonacci(n):
+    if n <= 1:
+        return n
+    else:
+        return fibonacci(n-1) + fibonacci(n-2)
+
+# Print first 10 Fibonacci numbers
+print("First 10 Fibonacci numbers:")
+for i in range(10):
+    print(f"F({i}) = {fibonacci(i)}")`,
+            
+            calculator: `# Simple calculator
+def calculator(a, b, operation):
+    if operation == '+':
+        return a + b
+    elif operation == '-':
+        return a - b
+    elif operation == '*':
+        return a * b
+    elif operation == '/':
+        if b != 0:
+            return a / b
+        else:
+            return "Error: Division by zero"
+    else:
+        return "Error: Invalid operation"
+
+# Test the calculator
+print(calculator(10, 5, '+'))
+print(calculator(10, 5, '-'))
+print(calculator(10, 5, '*'))
+print(calculator(10, 5, '/'))
+print(calculator(10, 0, '/'))`,
+            
+            prime: `# Check if a number is prime
+def is_prime(n):
+    if n <= 1:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+# Test prime numbers
+numbers = [2, 3, 4, 5, 17, 25, 29, 97, 100]
+for num in numbers:
+    if is_prime(num):
+        print(f"{num} is a prime number")
+    else:
+        print(f"{num} is not a prime number")`
+        };
+        
+        // Load example code
+        function loadExample(exampleKey) {
+            if (examples[exampleKey]) {
+                editor.setValue(examples[exampleKey]);
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('run-btn').addEventListener('click', runPythonCode);
+        document.getElementById('clear-btn').addEventListener('click', clearOutput);
+        
+        // Add event listeners to example buttons
+        document.querySelectorAll('.example-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                loadExample(this.getAttribute('data-example'));
+            });
+        });
+        
+        // Initialize the application
+        initializePyodide();
+    </script>
+</body>
+</html>
